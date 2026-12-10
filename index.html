@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>物料审核进度查询 · 明月海藻</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --ink:#1b1f1c; --ink-2:#4a544c; --ink-3:#78857b;
+    --paper:#f6f4ee; --card:#fffdf8; --line:#e2ddd0;
+    --brand:#1e5a45; --brand-2:#2f7d5f; --warn:#a4571b; --bad:#8f2f2f;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(120% 80% at 12% 0%, #eef3ea 0%, transparent 55%),
+      radial-gradient(90% 60% at 100% 10%, #f3eee0 0%, transparent 60%),
+      var(--paper);
+    min-height:100vh;
+    padding:28px 18px 56px;
+    line-height:1.6;
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+  .mark{
+    width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(150deg,var(--brand-2),var(--brand));
+    display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700;letter-spacing:.5px;
+  }
+  .brand b{font-size:15px;letter-spacing:.3px}
+  .brand span{display:block;font-size:11.5px;color:var(--ink-3);letter-spacing:1.4px}
+  h1{font-size:25px;line-height:1.35;margin:0 0 8px;letter-spacing:.4px;font-weight:700}
+  .sub{margin:0 0 24px;color:var(--ink-2);font-size:13.5px}
+  form,.result{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px 20px;box-shadow:0 1px 0 #fff inset, 0 10px 26px -22px rgba(27,31,28,.5);
+  }
+  label{display:block;font-size:12.5px;color:var(--ink-2);margin:0 0 7px;letter-spacing:.4px}
+  .field{margin-bottom:16px}
+  input[type=text],select{
+    width:100%;padding:12px 13px;font-size:15px;color:var(--ink);
+    background:#fbfaf6;border:1px solid var(--line);border-radius:10px;font-family:inherit;
+    transition:border-color .15s, background .15s;
+  }
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 49%,var(--ink-3) 50%),linear-gradient(135deg,var(--ink-3) 50%,transparent 51%);
+    background-position:calc(100% - 18px) 20px, calc(100% - 13px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  input:focus,select:focus{outline:none;border-color:var(--brand-2);background:#fff}
+  .hint{font-size:11.5px;color:var(--ink-3);margin:6px 0 0}
+  button{
+    width:100%;margin-top:4px;padding:13px;font-size:15px;font-weight:600;letter-spacing:1px;
+    color:#fff;background:linear-gradient(160deg,var(--brand-2),var(--brand));
+    border:0;border-radius:11px;font-family:inherit;cursor:pointer;
+    transition:transform .12s, filter .15s;
+  }
+  button:active{transform:translateY(1px)}
+  button[disabled]{filter:saturate(.4) brightness(.95);cursor:progress}
+  .result{margin-top:20px;display:none}
+  .result.show{display:block;animation:rise .22s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+  .rhead .name{font-size:16px;font-weight:600;line-height:1.4;word-break:break-all}
+  .rhead .no{font-size:11.5px;color:var(--ink-3);letter-spacing:.6px;margin-top:3px}
+  .pill{
+    flex:0 0 auto;font-size:12px;padding:5px 11px;border-radius:999px;letter-spacing:.5px;
+    background:#eef3ea;color:var(--brand);border:1px solid #d8e4d8;white-space:nowrap;
+  }
+  .pill.done{background:#e9f2ec;color:#1c6b4c}
+  .pill.warn{background:#fbf0e4;color:var(--warn);border-color:#f0ddc6}
+  .pill.mute{background:#f1f1ee;color:var(--ink-3);border-color:#e6e4dd}
+  dl{display:grid;grid-template-columns:104px 1fr;gap:12px 14px;margin:16px 0 0;font-size:14px}
+  dt{color:var(--ink-3);font-size:13px}
+  dd{margin:0;color:var(--ink);word-break:break-all}
+  .concl-pass{color:#1c6b4c;font-weight:600}
+  .concl-fix{color:var(--warn);font-weight:600}
+  .msg{margin-top:18px;padding:14px 16px;border-radius:12px;font-size:13.5px;display:none}
+  .msg.show{display:block}
+  .msg.err{background:#fdf0ee;color:var(--bad);border:1px solid #f2d9d4}
+  .msg.info{background:#f1f3ee;color:var(--ink-2);border:1px solid var(--line)}
+  footer{margin:26px auto 0;max-width:520px;font-size:11.5px;color:var(--ink-3);line-height:1.85}
+  footer b{color:var(--ink-2);font-weight:600}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="mark">藻</div>
+    <div><b>明月海藻 · 合规工作台</b><span>MATERIAL REVIEW STATUS</span></div>
+  </div>
+
+  <h1>物料审核进度查询</h1>
+  <p class="sub">输入提交时获得的受理单号与查询凭证，即可查看审核状态与结论。仅展示对外可公开的六项信息。</p>
+
+  <form id="f" autocomplete="off">
+    <div class="field">
+      <label for="taskNo">受理单号</label>
+      <input type="text" id="taskNo" placeholder="例如 ZT-20261210-001" inputmode="text" required>
+      <p class="hint">提交成功后由审核人员提供的单号</p>
+    </div>
+    <div class="field">
+      <label for="credType">查询凭证</label>
+      <select id="credType">
+        <option value="phone4">手机号后四位</option>
+        <option value="token">查询令牌</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cred" id="credLabel">手机号后四位</label>
+      <input type="text" id="cred" placeholder="4 位数字" inputmode="numeric" maxlength="64" required>
+    </div>
+    <button type="submit" id="btn">查询进度</button>
+  </form>
+
+  <div class="result" id="res">
+    <div class="rhead">
+      <div>
+        <div class="name" id="rName">—</div>
+        <div class="no" id="rNo">—</div>
+      </div>
+      <div class="pill mute" id="rStatus">—</div>
+    </div>
+    <dl>
+      <dt>提交时间</dt><dd id="rSubmit">—</dd>
+      <dt>审核结论</dt><dd id="rConcl">—</dd>
+      <dt>完成时间</dt><dd id="rDone">—</dd>
+    </dl>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <footer>
+    <b>说明：</b>本页仅用于查询审核进度，不接收材料、不展示内部评审意见与违规明细。<br>
+    查询凭证与受理单号请向对接的审核人员索取；如提示“未找到该提报记录”，请核对单号与凭证是否匹配。<br>
+    同一网络每分钟最多查询 30 次。
+  </footer>
+</div>
+
+<script>
+(function(){
+  var API = "https://ukc6sqkxo5.feishuapp.com/app/app_17fp353np3h";
+  var STATUS = {
+    draft:["草稿·未提交","mute"],
+    submitted:["已提交·待分派",""],
+    pending:["待审核",""],
+    reviewing:["审核中",""],
+    in_review:["审核中",""],
+    reviewed:["已出结论","done"],
+    completed:["已完成","done"],
+    withdrawn:["已撤回","mute"]
+  };
+  var CONCL = {pending:["待出结论",""], pass:["通过","concl-pass"], need_fix:["需整改","concl-fix"]};
+  var f=document.getElementById('f'),
+      taskNo=document.getElementById('taskNo'),
+      credType=document.getElementById('credType'),
+      cred=document.getElementById('cred'),
+      credLabel=document.getElementById('credLabel'),
+      btn=document.getElementById('btn'),
+      res=document.getElementById('res'),
+      msg=document.getElementById('msg');
+
+  credType.addEventListener('change', function(){
+    if(credType.value==='phone4'){ credLabel.textContent='手机号后四位'; cred.placeholder='4 位数字'; cred.maxLength=4; cred.inputMode='numeric'; }
+    else { credLabel.textContent='查询令牌'; cred.placeholder='粘贴审核人员提供的令牌'; cred.maxLength=64; cred.inputMode='text'; }
+    cred.value='';
+  });
+
+  function showMsg(kind, text){ msg.className='msg show '+kind; msg.textContent=text; }
+  function hideMsg(){ msg.className='msg'; msg.textContent=''; }
+  function fmt(iso){
+    if(!iso) return '—';
+    var d=new Date(iso); if(isNaN(d.getTime())) return iso;
+    function p(n){return n<10?'0'+n:''+n}
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var no=taskNo.value.trim(), c=cred.value.trim();
+    if(!no||!c){ showMsg('err','请填写受理单号与查询凭证。'); return; }
+    if(credType.value==='phone4' && !/^\d{4}$/.test(c)){ showMsg('err','手机号后四位应为 4 位数字。'); return; }
+
+    hideMsg(); res.className='result';
+    btn.disabled=true; btn.innerHTML='<span class="spin"></span>查询中';
+
+    var url=API+'/api/public-submit/audit-status/'+encodeURIComponent(no)
+          +'?'+credType.value+'='+encodeURIComponent(c);
+
+    fetch(url,{method:'GET',mode:'cors',headers:{'Accept':'application/json'}})
+      .then(function(r){
+        return r.json().catch(function(){return null}).then(function(body){ return {s:r.status, b:body}; });
+      })
+      .then(function(o){
+        if(o.s===200 && o.b && o.b.taskNo){ render(o.b); return; }
+        if(o.s===404){ showMsg('err','未找到该提报记录，请核对单号与凭证是否匹配。'); return; }
+        if(o.s===429){ showMsg('err','查询过于频繁，请一分钟后再试。'); return; }
+        showMsg('err','查询失败（状态码 '+o.s+'），请稍后重试或联系审核人员。');
+      })
+      .catch(function(){ showMsg('err','网络请求失败，请检查网络后重试。'); })
+      .then(function(){ btn.disabled=false; btn.textContent='查询进度'; });
+  });
+
+  function render(d){
+    document.getElementById('rName').textContent=d.productName||'—';
+    document.getElementById('rNo').textContent=d.taskNo||'—';
+    var st=STATUS[d.status]||[d.status||'—','mute'];
+    var el=document.getElementById('rStatus');
+    el.textContent=st[0]; el.className='pill '+st[1];
+    document.getElementById('rSubmit').textContent=fmt(d.submitTime);
+    var co=CONCL[d.auditConclusion]||[d.auditConclusion||'—',''];
+    var ce=document.getElementById('rConcl');
+    ce.textContent=co[0]; ce.className=co[1];
+    document.getElementById('rDone').textContent=fmt(d.completedAt);
+    res.className='result show';
+  }
+})();
+</script>
+</body>
+</html>
